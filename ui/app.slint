@@ -1,0 +1,518 @@
+import { Button, ScrollView, ListView, LineEdit } from "std-widgets.slint";
+
+export struct UiWorkerItem {
+    id: int,
+    code: string,
+    name: string,
+    designation: string,
+    daily_wage: string,
+    phone: string,
+    site_name: string,
+    working_days: string,
+    total_earned: string,
+    remaining_balance: string,
+    is_active: bool,
+}
+
+export struct UiRegisterRow {
+    serial: string,
+    name: string,
+    designation: string,
+    daily_wage: string,
+    d1: string, d2: string, d3: string, d4: string, d5: string,
+    d6: string, d7: string, d8: string, d9: string, d10: string,
+    d11: string, d12: string, d13: string, d14: string, d15: string,
+    d16: string, d17: string, d18: string, d19: string, d20: string,
+    d21: string, d22: string, d23: string, d24: string, d25: string,
+    d26: string, d27: string, d28: string, d29: string, d30: string, d31: string,
+    present_total: string,
+    absent_total: string,
+    half_total: string,
+    overtime_hrs: string,
+    total_earned: string,
+}
+
+export struct UiSiteItem {
+    id: int,
+    name: string,
+    location: string,
+    worker_count: string,
+    working_days: string,
+    total_earned: string,
+    remaining_balance: string,
+}
+
+export struct UiDailyWorkerRow {
+    worker_id: int,
+    name: string,
+    designation: string,
+    status: string, // "P", "A", "H", ""
+    overtime_hrs: string,
+}
+
+component RegCell inherits Rectangle {
+    in property <string> text;
+    in property <color> bg: #FFFFFF;
+    in property <color> fg: #1E293B;
+    in property <length> cell_w: 28px;
+    in property <length> cell_h: 32px;
+    in property <bool> is_bold: false;
+    width: cell_w;
+    height: cell_h;
+    background: bg;
+    border-width: 1px;
+    border-color: #CBD5E1;
+    Text {
+        text: root.text;
+        color: root.fg;
+        font-size: 11px;
+        font-weight: root.is_bold ? 700 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component NavTab inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+    horizontal-stretch: 1;
+    height: 44px;
+    background: active ? #0F766E : #F1F5F9;
+    border-width: 1px;
+    border-color: #CBD5E1;
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Text {
+        text: root.label;
+        color: active ? #FFFFFF : #0F172A;
+        font-size: 11px;
+        font-weight: active ? 700 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "SiteKhata 2.0 — হাজিরা খাতা";
+    min-width: 360px;
+    min-height: 640px;
+    preferred-width: 412px;
+    preferred-height: 820px;
+    default-font-family: "Noto Sans Bengali";
+    background: #FAF8F2;
+
+    // 0: হাজিরা, 1: হাজিরা খাতা, 2: Workers, 3: Sites, 4: টাকা হিসাব, 5: Backup
+    in-out property <int> current_tab: 1;
+    in-out property <bool> is_bengali: true;
+    in-out property <string> status_message: "";
+    in-out property <string> active_date: "2026-12-24";
+    in-out property <string> active_month_label: "ডিসেম্বর ২০২৬";
+    in-out property <string> active_site_name: "মিরপুর-১০ ভবন";
+
+    // Selected worker profile state
+    in-out property <bool> show_profile: false;
+    in-out property <string> prof_code: "";
+    in-out property <string> prof_name: "";
+    in-out property <string> prof_designation: "";
+    in-out property <string> prof_wage: "";
+    in-out property <string> prof_working_days: "";
+    in-out property <string> prof_absent_days: "";
+    in-out property <string> prof_half_days: "";
+    in-out property <string> prof_ot_hours: "";
+    in-out property <string> prof_total_earned: "";
+    in-out property <string> prof_advances: "";
+    in-out property <string> prof_payments: "";
+    in-out property <string> prof_balance: "";
+
+    // Models
+    in property <[UiDailyWorkerRow]> daily_workers;
+    in property <[UiRegisterRow]> register_rows;
+    in property <[UiWorkerItem]> workers;
+    in property <[UiSiteItem]> sites;
+
+    // Callbacks
+    callback toggle_language();
+    callback mark_attendance(int /*worker_id*/, string /*status*/);
+    callback open_worker_profile(int /*worker_id*/);
+    callback close_worker_profile();
+    callback trigger_backup();
+    callback change_tab(int);
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Top Bar
+        Rectangle {
+            height: 52px;
+            background: #0F766E;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                alignment: space-between;
+                Text {
+                    text: is_bengali ? "সাইটখাতা ২.০ — হাজিরা খাতা" : "SiteKhata 2.0 — Register";
+                    color: #FFFFFF;
+                    font-size: 16px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 96px;
+                    height: 30px;
+                    border-radius: 4px;
+                    background: #115E59;
+                    border-width: 1px;
+                    border-color: #99F6E4;
+                    TouchArea { clicked => { root.toggle_language(); } }
+                    Text {
+                        text: is_bengali ? "বাংলা | EN" : "BN | English";
+                        color: #FFFFFF;
+                        font-size: 11px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // Main content area
+        Rectangle {
+            vertical-stretch: 1;
+            background: #FAF8F2;
+
+            // TAB 0: DAILY ATTENDANCE (হাজিরা)
+            if current_tab == 0 : VerticalLayout {
+                padding: 8px;
+                spacing: 6px;
+                Rectangle {
+                    height: 36px;
+                    background: #E2E8F0;
+                    border-width: 1px;
+                    border-color: #CBD5E1;
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        alignment: space-between;
+                        Text {
+                            text: (is_bengali ? "সাইট: " : "Site: ") + root.active_site_name;
+                            font-size: 12px;
+                            font-weight: 700;
+                            color: #0F172A;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: (is_bengali ? "তারিখ: " : "Date: ") + root.active_date;
+                            font-size: 12px;
+                            color: #334155;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                ListView {
+                    for row in root.daily_workers : Rectangle {
+                        height: 52px;
+                        background: #FFFFFF;
+                        border-width: 1px;
+                        border-color: #CBD5E1;
+                        HorizontalLayout {
+                            padding: 6px;
+                            spacing: 6px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Text {
+                                    text: row.name;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: #0F172A;
+                                }
+                                Text {
+                                    text: row.designation + "  |  OT: " + row.overtime_hrs + "h";
+                                    font-size: 10px;
+                                    color: #64748B;
+                                }
+                            }
+                            Rectangle {
+                                width: 34px; height: 32px; border-width: 1px; border-color: #16A34A;
+                                background: row.status == "P" ? #16A34A : #FFFFFF;
+                                TouchArea { clicked => { root.mark_attendance(row.worker_id, "P"); } }
+                                Text { text: "P"; color: row.status == "P" ? #FFFFFF : #16A34A; font-weight: 700; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            Rectangle {
+                                width: 34px; height: 32px; border-width: 1px; border-color: #D97706;
+                                background: row.status == "H" ? #D97706 : #FFFFFF;
+                                TouchArea { clicked => { root.mark_attendance(row.worker_id, "H"); } }
+                                Text { text: "H"; color: row.status == "H" ? #FFFFFF : #D97706; font-weight: 700; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            Rectangle {
+                                width: 34px; height: 32px; border-width: 1px; border-color: #DC2626;
+                                background: row.status == "A" ? #DC2626 : #FFFFFF;
+                                TouchArea { clicked => { root.mark_attendance(row.worker_id, "A"); } }
+                                Text { text: "A"; color: row.status == "A" ? #FFFFFF : #DC2626; font-weight: 700; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // TAB 1: TRADITIONAL MONTHLY REGISTER (হাজিরা খাতা 1–31)
+            if current_tab == 1 : VerticalLayout {
+                padding: 4px;
+                spacing: 4px;
+                Rectangle {
+                    height: 30px;
+                    background: #FEF3C7;
+                    border-width: 1px;
+                    border-color: #D97706;
+                    Text {
+                        text: (is_bengali ? "মাসিক হাজিরা বহি — " : "Monthly Register — ") + root.active_month_label + "  |  " + root.active_site_name;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #78350F;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                ScrollView {
+                    viewport-width: 1320px;
+                    VerticalLayout {
+                        spacing: 0px;
+                        // Spreadsheet header row
+                        HorizontalLayout {
+                            spacing: 0px;
+                            RegCell { text: is_bengali ? "ক্র:" : "SL"; cell_w: 30px; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: is_bengali ? "কর্মীর নাম" : "Name"; cell_w: 110px; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: is_bengali ? "পদবি" : "Role"; cell_w: 58px; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: is_bengali ? "মজুরি" : "Wage"; cell_w: 52px; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "1"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "2"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "3"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "4"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "5"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "6"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "7"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "8"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "9"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "10"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "11"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "12"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "13"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "14"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "15"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "16"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "17"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "18"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "19"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "20"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "21"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "22"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "23"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "24"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "25"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "26"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "27"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "28"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "29"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "30"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "31"; bg: #0F766E; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "P"; cell_w: 32px; bg: #115E59; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "A"; cell_w: 32px; bg: #115E59; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "H"; cell_w: 32px; bg: #115E59; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: "OT"; cell_w: 36px; bg: #115E59; fg: #FFFFFF; is_bold: true; }
+                            RegCell { text: is_bengali ? "মোট ৳" : "Total"; cell_w: 70px; bg: #115E59; fg: #FFFFFF; is_bold: true; }
+                        }
+                        for r in root.register_rows : HorizontalLayout {
+                            spacing: 0px;
+                            RegCell { text: r.serial; cell_w: 30px; bg: #F8FAFC; }
+                            RegCell { text: r.name; cell_w: 110px; bg: #F8FAFC; is_bold: true; }
+                            RegCell { text: r.designation; cell_w: 58px; bg: #FFFFFF; }
+                            RegCell { text: r.daily_wage; cell_w: 52px; bg: #FFFFFF; }
+                            RegCell { text: r.d1; fg: r.d1 == "P" ? #15803D : r.d1 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d2; fg: r.d2 == "P" ? #15803D : r.d2 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d3; fg: r.d3 == "P" ? #15803D : r.d3 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d4; fg: r.d4 == "P" ? #15803D : r.d4 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d5; fg: r.d5 == "P" ? #15803D : r.d5 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d6; fg: r.d6 == "P" ? #15803D : r.d6 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d7; fg: r.d7 == "P" ? #15803D : r.d7 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d8; fg: r.d8 == "P" ? #15803D : r.d8 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d9; fg: r.d9 == "P" ? #15803D : r.d9 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d10; fg: r.d10 == "P" ? #15803D : r.d10 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d11; fg: r.d11 == "P" ? #15803D : r.d11 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d12; fg: r.d12 == "P" ? #15803D : r.d12 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d13; fg: r.d13 == "P" ? #15803D : r.d13 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d14; fg: r.d14 == "P" ? #15803D : r.d14 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d15; fg: r.d15 == "P" ? #15803D : r.d15 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d16; fg: r.d16 == "P" ? #15803D : r.d16 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d17; fg: r.d17 == "P" ? #15803D : r.d17 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d18; fg: r.d18 == "P" ? #15803D : r.d18 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d19; fg: r.d19 == "P" ? #15803D : r.d19 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d20; fg: r.d20 == "P" ? #15803D : r.d20 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d21; fg: r.d21 == "P" ? #15803D : r.d21 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d22; fg: r.d22 == "P" ? #15803D : r.d22 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d23; fg: r.d23 == "P" ? #15803D : r.d23 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d24; fg: r.d24 == "P" ? #15803D : r.d24 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d25; fg: r.d25 == "P" ? #15803D : r.d25 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d26; fg: r.d26 == "P" ? #15803D : r.d26 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d27; fg: r.d27 == "P" ? #15803D : r.d27 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d28; fg: r.d28 == "P" ? #15803D : r.d28 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d29; fg: r.d29 == "P" ? #15803D : r.d29 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d30; fg: r.d30 == "P" ? #15803D : r.d30 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.d31; fg: r.d31 == "P" ? #15803D : r.d31 == "A" ? #DC2626 : #B45309; is_bold: true; }
+                            RegCell { text: r.present_total; cell_w: 32px; bg: #DCFCE7; is_bold: true; }
+                            RegCell { text: r.absent_total; cell_w: 32px; bg: #FEE2E2; is_bold: true; }
+                            RegCell { text: r.half_total; cell_w: 32px; bg: #FEF3C7; is_bold: true; }
+                            RegCell { text: r.overtime_hrs; cell_w: 36px; bg: #E0F2FE; }
+                            RegCell { text: r.total_earned; cell_w: 70px; bg: #F1F5F9; is_bold: true; }
+                        }
+                    }
+                }
+            }
+
+            // TAB 2: WORKERS & CLICKABLE PROFILE
+            if current_tab == 2 : VerticalLayout {
+                padding: 8px;
+                spacing: 6px;
+                if show_profile : VerticalLayout {
+                    spacing: 6px;
+                    Button {
+                        text: is_bengali ? "← তালিকায় ফিরুন" : "← Back to Workers";
+                        clicked => { root.close_worker_profile(); }
+                    }
+                    Rectangle {
+                        background: #FFFFFF;
+                        border-width: 1px;
+                        border-color: #CBD5E1;
+                        VerticalLayout {
+                            padding: 10px;
+                            spacing: 4px;
+                            Text { text: root.prof_name + " (" + root.prof_code + ")"; font-size: 16px; font-weight: 700; color: #0F172A; }
+                            Text { text: root.prof_designation + "  |  " + (is_bengali ? "দৈনিক মজুরি: " : "Daily Wage: ") + root.prof_wage; font-size: 12px; color: #475569; }
+                            Rectangle { height: 1px; background: #CBD5E1; }
+                            Text { text: (is_bengali ? "মোট কর্মদিবস: " : "Working Days: ") + root.prof_working_days; font-size: 13px; color: #0F766E; font-weight: 700; }
+                            Text { text: (is_bengali ? "হাফ-ডে: " : "Half Days: ") + root.prof_half_days + "   |   " + (is_bengali ? "অনুপস্থিত: " : "Absent: ") + root.prof_absent_days + "   |   OT: " + root.prof_ot_hours + "h"; font-size: 12px; color: #334155; }
+                            Text { text: (is_bengali ? "মোট অর্জিত মজুরি: " : "Total Earned: ") + root.prof_total_earned; font-size: 13px; font-weight: 700; }
+                            Text { text: (is_bengali ? "মোট অগ্রিম: " : "Total Advances: ") + root.prof_advances; font-size: 13px; color: #B45309; }
+                            Text { text: (is_bengali ? "মোট পরিশোধ: " : "Total Paid: ") + root.prof_payments; font-size: 13px; color: #15803D; }
+                            Rectangle { height: 1px; background: #CBD5E1; }
+                            Text { text: (is_bengali ? "বাকি পাওনা: " : "Remaining Balance: ") + root.prof_balance; font-size: 15px; font-weight: 700; color: #DC2626; }
+                        }
+                    }
+                }
+                if !show_profile : ListView {
+                    for w in root.workers : Rectangle {
+                        height: 58px;
+                        background: #FFFFFF;
+                        border-width: 1px;
+                        border-color: #CBD5E1;
+                        TouchArea { clicked => { root.open_worker_profile(w.id); } }
+                        HorizontalLayout {
+                            padding: 8px;
+                            alignment: space-between;
+                            VerticalLayout {
+                                alignment: center;
+                                Text { text: w.name + " (" + w.code + ")"; font-size: 13px; font-weight: 700; color: #0F172A; }
+                                Text { text: w.designation + " | " + w.daily_wage + " | " + w.site_name; font-size: 11px; color: #64748B; }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Text { text: w.remaining_balance; font-size: 13px; font-weight: 700; color: #DC2626; horizontal-alignment: right; }
+                                Text { text: w.working_days + (is_bengali ? " দিন" : " days"); font-size: 10px; color: #0F766E; horizontal-alignment: right; }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // TAB 3: SITES
+            if current_tab == 3 : ListView {
+                for s in root.sites : Rectangle {
+                    height: 62px;
+                    background: #FFFFFF;
+                    border-width: 1px;
+                    border-color: #CBD5E1;
+                    HorizontalLayout {
+                        padding: 10px;
+                        alignment: space-between;
+                        VerticalLayout {
+                            alignment: center;
+                            Text { text: s.name; font-size: 14px; font-weight: 700; color: #0F172A; }
+                            Text { text: s.location + " | " + (is_bengali ? "কর্মী: " : "Workers: ") + s.worker_count; font-size: 11px; color: #64748B; }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Text { text: s.total_earned; font-size: 13px; font-weight: 700; color: #0F766E; horizontal-alignment: right; }
+                            Text { text: (is_bengali ? "বাকি: " : "Due: ") + s.remaining_balance; font-size: 11px; color: #DC2626; horizontal-alignment: right; }
+                        }
+                    }
+                }
+            }
+
+            // TAB 4: FINANCIAL LEDGER (টাকা হিসাব)
+            if current_tab == 4 : ListView {
+                for w in root.workers : Rectangle {
+                    height: 54px;
+                    background: #FFFFFF;
+                    border-width: 1px;
+                    border-color: #CBD5E1;
+                    HorizontalLayout {
+                        padding: 8px;
+                        alignment: space-between;
+                        VerticalLayout {
+                            alignment: center;
+                            Text { text: w.name; font-size: 13px; font-weight: 700; color: #0F172A; }
+                            Text { text: (is_bengali ? "মোট অর্জিত: " : "Earned: ") + w.total_earned; font-size: 11px; color: #334155; }
+                        }
+                        Text {
+                            text: (is_bengali ? "বাকি: " : "Due: ") + w.remaining_balance;
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: #DC2626;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // TAB 5: BACKUP & SETTINGS
+            if current_tab == 5 : VerticalLayout {
+                padding: 14px;
+                spacing: 12px;
+                alignment: start;
+                Text {
+                    text: is_bengali ? "ডাটাবেস ব্যাকআপ ও সেটিংস" : "Database Backup & Settings";
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: #0F172A;
+                }
+                Button {
+                    text: is_bengali ? "ভাষা পরিবর্তন (বাংলা / English)" : "Switch Language (বাংলা / English)";
+                    clicked => { root.toggle_language(); }
+                }
+                Button {
+                    text: is_bengali ? "SQLite ডাটাবেস ব্যাকআপ করুন" : "Backup SQLite Database";
+                    clicked => { root.trigger_backup(); }
+                }
+                if root.status_message != "" : Text {
+                    text: root.status_message;
+                    color: #0F766E;
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+            }
+        }
+
+        // Bottom Navigation Bar (6 main sections)
+        HorizontalLayout {
+            spacing: 0px;
+            NavTab { label: is_bengali ? "হাজিরা" : "Daily"; active: current_tab == 0; clicked => { root.change_tab(0); } }
+            NavTab { label: is_bengali ? "হাজিরা খাতা" : "Register"; active: current_tab == 1; clicked => { root.change_tab(1); } }
+            NavTab { label: is_bengali ? "কর্মী" : "Workers"; active: current_tab == 2; clicked => { root.change_tab(2); } }
+            NavTab { label: is_bengali ? "সাইট" : "Sites"; active: current_tab == 3; clicked => { root.change_tab(3); } }
+            NavTab { label: is_bengali ? "টাকা হিসাব" : "Ledger"; active: current_tab == 4; clicked => { root.change_tab(4); } }
+            NavTab { label: is_bengali ? "ব্যাকআপ" : "Backup"; active: current_tab == 5; clicked => { root.change_tab(5); } }
+        }
+    }
+}

@@ -1,0 +1,53 @@
+name: Build SiteKhata Android ARM64 APK
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (aarch64-linux-android)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android NDK & Build Tools
+        uses: android-actions/setup-android@v3
+
+      - name: Download Noto Sans Bengali font
+        run: |
+          mkdir -p fonts
+          curl -sSL -o fonts/NotoSansBengali-Regular.ttf \
+            "https://github.com/google/fonts/raw/main/ofl/notosansbengali/NotoSansBengali%5Bwdth%2Cwght%5D.ttf"
+
+      - name: Install cargo-apk
+        run: cargo install cargo-apk --locked
+
+      - name: Run unit tests (host)
+        run: cargo test --locked
+
+      - name: Build ARM64 Release APK
+        env:
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.1.10909125
+        run: |
+          sdkmanager "ndk;26.1.10909125" "platforms;android-34" "build-tools;34.0.0"
+          cargo apk build --release --target aarch64-linux-android --lib
+
+      - name: Upload SiteKhata ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SiteKhata-2.0-arm64-apk
+          path: target/release/apk/*.apk
+          retention-days: 30

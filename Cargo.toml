@@ -1,0 +1,48 @@
+[package]
+name = "sitekhata"
+version = "2.0.0"
+edition = "2021"
+description = "SiteKhata 2.0 — Offline-first construction worker attendance (হাজিরা খাতা) and wage management app"
+
+[lib]
+name = "sitekhata"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "sitekhata-app"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+slint = "1.9"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+slint = { version = "1.9", features = ["backend-android-activity-06"] }
+
+[build-dependencies]
+slint-build = "1.9"
+
+[package.metadata.android]
+package = "com.sitekhata.app"
+label = "SiteKhata"
+version_code = 200
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+min_sdk_version = 24
+target_sdk_version = 34
+compile_sdk_version = 34
+
+[package.metadata.android.application]
+label = "SiteKhata"
+theme = "@android:style/Theme.Material.Light.NoActionBar"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "symbols"
