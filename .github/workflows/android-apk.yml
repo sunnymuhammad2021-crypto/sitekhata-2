@@ -45,7 +45,7 @@ jobs:
         run: cargo install cargo-apk --locked
 
       - name: Run unit tests (host)
-        run: cargo test --locked
+        run: cargo test
 
       - name: Build ARM64 Release APK
         run: |
